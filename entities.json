@@ -1,0 +1,1374 @@
+{
+  "_说明": "常见科技公司 / 产品的中英文别名。聚类时同一实体的不同写法会被当成同一个词元，所以中文标题和英文标题也能对上。zh 是界面上显示的名字；big 为 true 表示「大厂 / 大平台」，这类实体每天都有各种新闻，不能仅凭它就把两条快讯当成同一件事。发现聚类不准时，在这里补充别名即可，改完下次获取时自动生效。",
+  "apple": {
+    "zh": "苹果",
+    "names": [
+      "苹果",
+      "Apple",
+      "AAPL",
+      "Tim Cook",
+      "库克"
+    ],
+    "big": true
+  },
+  "iphone": {
+    "zh": "iPhone",
+    "names": [
+      "iPhone",
+      "苹果手机"
+    ],
+    "big": true
+  },
+  "ipad": {
+    "zh": "iPad",
+    "names": [
+      "iPad"
+    ],
+    "big": true
+  },
+  "mac": {
+    "zh": "Mac",
+    "names": [
+      "MacBook",
+      "Mac mini",
+      "Mac Pro",
+      "Mac Studio",
+      "iMac",
+      "macOS"
+    ],
+    "big": true
+  },
+  "ios": {
+    "zh": "iOS",
+    "names": [
+      "iOS",
+      "iPadOS",
+      "watchOS"
+    ],
+    "big": true
+  },
+  "visionpro": {
+    "zh": "Vision Pro",
+    "names": [
+      "Vision Pro",
+      "VisionPro",
+      "苹果头显"
+    ],
+    "big": true
+  },
+  "applewatch": {
+    "zh": "Apple Watch",
+    "names": [
+      "Apple Watch",
+      "苹果手表"
+    ],
+    "big": true
+  },
+  "airpods": {
+    "zh": "AirPods",
+    "names": [
+      "AirPods"
+    ]
+  },
+  "appstore": {
+    "zh": "App Store",
+    "names": [
+      "App Store",
+      "AppStore"
+    ],
+    "big": true
+  },
+  "siri": {
+    "zh": "Siri",
+    "names": [
+      "Siri"
+    ]
+  },
+  "safari": {
+    "zh": "Safari",
+    "names": [
+      "Safari"
+    ]
+  },
+  "icloud": {
+    "zh": "iCloud",
+    "names": [
+      "iCloud"
+    ]
+  },
+  "samsung": {
+    "zh": "三星",
+    "names": [
+      "三星",
+      "Samsung",
+      "Galaxy"
+    ],
+    "big": true
+  },
+  "huawei": {
+    "zh": "华为",
+    "names": [
+      "华为",
+      "Huawei"
+    ],
+    "big": true
+  },
+  "harmony": {
+    "zh": "鸿蒙",
+    "names": [
+      "鸿蒙",
+      "HarmonyOS"
+    ],
+    "big": true
+  },
+  "xiaomi": {
+    "zh": "小米",
+    "names": [
+      "小米",
+      "Xiaomi",
+      "雷军"
+    ],
+    "big": true
+  },
+  "su7": {
+    "zh": "小米 SU7",
+    "names": [
+      "SU7"
+    ]
+  },
+  "redmi": {
+    "zh": "红米",
+    "names": [
+      "红米",
+      "Redmi"
+    ]
+  },
+  "oppo": {
+    "zh": "OPPO",
+    "names": [
+      "OPPO"
+    ],
+    "big": true
+  },
+  "oneplus": {
+    "zh": "一加",
+    "names": [
+      "一加",
+      "OnePlus"
+    ]
+  },
+  "vivo": {
+    "zh": "vivo",
+    "names": [
+      "vivo",
+      "iQOO"
+    ],
+    "big": true
+  },
+  "honor": {
+    "zh": "荣耀",
+    "names": [
+      "荣耀"
+    ]
+  },
+  "zte": {
+    "zh": "中兴",
+    "names": [
+      "中兴通讯",
+      "ZTE"
+    ]
+  },
+  "lenovo": {
+    "zh": "联想",
+    "names": [
+      "联想",
+      "Lenovo",
+      "ThinkPad"
+    ],
+    "big": true
+  },
+  "sony": {
+    "zh": "索尼",
+    "names": [
+      "索尼",
+      "Sony",
+      "PlayStation",
+      "PS5",
+      "PS5 Pro",
+      "PS6"
+    ],
+    "big": true
+  },
+  "nintendo": {
+    "zh": "任天堂",
+    "names": [
+      "任天堂",
+      "Nintendo"
+    ]
+  },
+  "microsoft": {
+    "zh": "微软",
+    "names": [
+      "微软",
+      "Microsoft",
+      "MSFT",
+      "纳德拉",
+      "Satya Nadella"
+    ],
+    "big": true
+  },
+  "windows": {
+    "zh": "Windows",
+    "names": [
+      "Windows",
+      "Win11",
+      "Win12"
+    ],
+    "big": true
+  },
+  "xbox": {
+    "zh": "Xbox",
+    "names": [
+      "Xbox"
+    ],
+    "big": true
+  },
+  "github": {
+    "zh": "GitHub",
+    "names": [
+      "GitHub"
+    ],
+    "big": true
+  },
+  "copilot": {
+    "zh": "Copilot",
+    "names": [
+      "Copilot"
+    ],
+    "big": true
+  },
+  "linkedin": {
+    "zh": "LinkedIn",
+    "names": [
+      "LinkedIn",
+      "领英"
+    ],
+    "big": true
+  },
+  "bing": {
+    "zh": "必应",
+    "names": [
+      "必应",
+      "Bing"
+    ]
+  },
+  "openai": {
+    "zh": "OpenAI",
+    "names": [
+      "OpenAI",
+      "ChatGPT",
+      "奥特曼",
+      "Sam Altman"
+    ],
+    "big": true
+  },
+  "sora": {
+    "zh": "Sora",
+    "names": [
+      "Sora"
+    ]
+  },
+  "anthropic": {
+    "zh": "Anthropic",
+    "names": [
+      "Anthropic",
+      "Claude"
+    ],
+    "big": true
+  },
+  "google": {
+    "zh": "谷歌",
+    "names": [
+      "谷歌",
+      "Google",
+      "Alphabet",
+      "皮查伊",
+      "Sundar Pichai"
+    ],
+    "big": true
+  },
+  "deepmind": {
+    "zh": "DeepMind",
+    "names": [
+      "DeepMind"
+    ],
+    "big": true
+  },
+  "android": {
+    "zh": "安卓",
+    "names": [
+      "安卓",
+      "Android"
+    ],
+    "big": true
+  },
+  "gemini": {
+    "zh": "Gemini",
+    "names": [
+      "Gemini"
+    ],
+    "big": true
+  },
+  "youtube": {
+    "zh": "YouTube",
+    "names": [
+      "YouTube",
+      "油管"
+    ],
+    "big": true
+  },
+  "chrome": {
+    "zh": "Chrome",
+    "names": [
+      "Chrome",
+      "Chromium",
+      "谷歌浏览器"
+    ],
+    "big": true
+  },
+  "waymo": {
+    "zh": "Waymo",
+    "names": [
+      "Waymo"
+    ]
+  },
+  "meta": {
+    "zh": "Meta",
+    "names": [
+      "Meta",
+      "Facebook",
+      "脸书",
+      "扎克伯格",
+      "Zuckerberg"
+    ],
+    "big": true
+  },
+  "instagram": {
+    "zh": "Instagram",
+    "names": [
+      "Instagram"
+    ],
+    "big": true
+  },
+  "whatsapp": {
+    "zh": "WhatsApp",
+    "names": [
+      "WhatsApp"
+    ]
+  },
+  "llama": {
+    "zh": "Llama",
+    "names": [
+      "Llama"
+    ],
+    "big": true
+  },
+  "amazon": {
+    "zh": "亚马逊",
+    "names": [
+      "亚马逊",
+      "Amazon",
+      "贝索斯",
+      "Bezos"
+    ],
+    "big": true
+  },
+  "aws": {
+    "zh": "AWS",
+    "names": [
+      "AWS",
+      "亚马逊云"
+    ],
+    "big": true
+  },
+  "tesla": {
+    "zh": "特斯拉",
+    "names": [
+      "特斯拉",
+      "Tesla"
+    ],
+    "big": true
+  },
+  "musk": {
+    "zh": "马斯克",
+    "names": [
+      "马斯克",
+      "Elon Musk",
+      "Musk"
+    ],
+    "big": true
+  },
+  "spacex": {
+    "zh": "SpaceX",
+    "names": [
+      "SpaceX",
+      "太空探索技术公司"
+    ],
+    "big": true
+  },
+  "starship": {
+    "zh": "星舰",
+    "names": [
+      "星舰",
+      "Starship"
+    ]
+  },
+  "xai": {
+    "zh": "xAI",
+    "names": [
+      "xAI",
+      "Grok"
+    ],
+    "big": true
+  },
+  "twitter": {
+    "zh": "X / 推特",
+    "names": [
+      "推特",
+      "Twitter"
+    ]
+  },
+  "nvidia": {
+    "zh": "英伟达",
+    "names": [
+      "英伟达",
+      "辉达",
+      "Nvidia",
+      "黄仁勋"
+    ],
+    "big": true
+  },
+  "rtx": {
+    "zh": "RTX 显卡",
+    "names": [
+      "RTX",
+      "GeForce"
+    ],
+    "big": true
+  },
+  "amd": {
+    "zh": "AMD",
+    "names": [
+      "AMD",
+      "苏姿丰"
+    ],
+    "big": true
+  },
+  "intel": {
+    "zh": "英特尔",
+    "names": [
+      "英特尔",
+      "Intel"
+    ],
+    "big": true
+  },
+  "tsmc": {
+    "zh": "台积电",
+    "names": [
+      "台积电",
+      "TSMC"
+    ],
+    "big": true
+  },
+  "qualcomm": {
+    "zh": "高通",
+    "names": [
+      "高通",
+      "Qualcomm"
+    ],
+    "big": true
+  },
+  "snapdragon": {
+    "zh": "骁龙",
+    "names": [
+      "骁龙",
+      "Snapdragon"
+    ],
+    "big": true
+  },
+  "mediatek": {
+    "zh": "联发科",
+    "names": [
+      "联发科",
+      "MediaTek",
+      "天玑"
+    ],
+    "big": true
+  },
+  "broadcom": {
+    "zh": "博通",
+    "names": [
+      "博通",
+      "Broadcom"
+    ],
+    "big": true
+  },
+  "asml": {
+    "zh": "ASML",
+    "names": [
+      "ASML",
+      "阿斯麦"
+    ]
+  },
+  "micron": {
+    "zh": "美光",
+    "names": [
+      "美光",
+      "Micron"
+    ]
+  },
+  "skhynix": {
+    "zh": "SK 海力士",
+    "names": [
+      "SK Hynix",
+      "海力士"
+    ]
+  },
+  "arm": {
+    "zh": "Arm",
+    "names": [
+      "Arm"
+    ],
+    "big": true
+  },
+  "smic": {
+    "zh": "中芯国际",
+    "names": [
+      "中芯国际",
+      "SMIC"
+    ]
+  },
+  "cambricon": {
+    "zh": "寒武纪",
+    "names": [
+      "寒武纪",
+      "Cambricon"
+    ]
+  },
+  "hygon": {
+    "zh": "海光信息",
+    "names": [
+      "海光信息",
+      "海光"
+    ]
+  },
+  "loongson": {
+    "zh": "龙芯",
+    "names": [
+      "龙芯",
+      "Loongson"
+    ]
+  },
+  "bytedance": {
+    "zh": "字节跳动",
+    "names": [
+      "字节跳动",
+      "字节",
+      "ByteDance"
+    ],
+    "big": true
+  },
+  "tiktok": {
+    "zh": "TikTok",
+    "names": [
+      "TikTok",
+      "Tik Tok"
+    ],
+    "big": true
+  },
+  "douyin": {
+    "zh": "抖音",
+    "names": [
+      "抖音",
+      "Douyin"
+    ],
+    "big": true
+  },
+  "tencent": {
+    "zh": "腾讯",
+    "names": [
+      "腾讯",
+      "Tencent",
+      "马化腾"
+    ],
+    "big": true
+  },
+  "wechat": {
+    "zh": "微信",
+    "names": [
+      "微信",
+      "WeChat",
+      "Weixin"
+    ],
+    "big": true
+  },
+  "alibaba": {
+    "zh": "阿里巴巴",
+    "names": [
+      "阿里巴巴",
+      "阿里",
+      "Alibaba"
+    ],
+    "big": true
+  },
+  "aliyun": {
+    "zh": "阿里云",
+    "names": [
+      "阿里云",
+      "Alibaba Cloud"
+    ],
+    "big": true
+  },
+  "qwen": {
+    "zh": "通义千问",
+    "names": [
+      "通义千问",
+      "通义",
+      "Qwen"
+    ],
+    "big": true
+  },
+  "taobao": {
+    "zh": "淘宝",
+    "names": [
+      "淘宝",
+      "Taobao"
+    ]
+  },
+  "tmall": {
+    "zh": "天猫",
+    "names": [
+      "天猫",
+      "Tmall"
+    ]
+  },
+  "alipay": {
+    "zh": "支付宝",
+    "names": [
+      "支付宝",
+      "Alipay"
+    ]
+  },
+  "antgroup": {
+    "zh": "蚂蚁集团",
+    "names": [
+      "蚂蚁集团",
+      "蚂蚁金服",
+      "Ant Group"
+    ]
+  },
+  "baidu": {
+    "zh": "百度",
+    "names": [
+      "百度",
+      "Baidu",
+      "李彦宏"
+    ],
+    "big": true
+  },
+  "ernie": {
+    "zh": "文心一言",
+    "names": [
+      "文心一言",
+      "文心",
+      "Ernie"
+    ],
+    "big": true
+  },
+  "jd": {
+    "zh": "京东",
+    "names": [
+      "京东",
+      "JD.com",
+      "JD Group",
+      "刘强东"
+    ],
+    "big": true
+  },
+  "meituan": {
+    "zh": "美团",
+    "names": [
+      "美团",
+      "Meituan",
+      "王兴"
+    ],
+    "big": true
+  },
+  "pdd": {
+    "zh": "拼多多",
+    "names": [
+      "拼多多",
+      "Pinduoduo",
+      "Temu"
+    ],
+    "big": true
+  },
+  "netease": {
+    "zh": "网易",
+    "names": [
+      "网易",
+      "NetEase",
+      "丁磊"
+    ],
+    "big": true
+  },
+  "didi": {
+    "zh": "滴滴",
+    "names": [
+      "滴滴",
+      "DiDi"
+    ],
+    "big": true
+  },
+  "kuaishou": {
+    "zh": "快手",
+    "names": [
+      "快手",
+      "Kuaishou"
+    ],
+    "big": true
+  },
+  "bilibili": {
+    "zh": "哔哩哔哩",
+    "names": [
+      "哔哩哔哩",
+      "B站",
+      "bilibili"
+    ],
+    "big": true
+  },
+  "xiaohongshu": {
+    "zh": "小红书",
+    "names": [
+      "小红书",
+      "Xiaohongshu",
+      "RedNote"
+    ],
+    "big": true
+  },
+  "weibo": {
+    "zh": "微博",
+    "names": [
+      "微博",
+      "Weibo"
+    ],
+    "big": true
+  },
+  "zhihu": {
+    "zh": "知乎",
+    "names": [
+      "知乎",
+      "Zhihu"
+    ]
+  },
+  "ctrip": {
+    "zh": "携程",
+    "names": [
+      "携程",
+      "Trip.com",
+      "Ctrip"
+    ]
+  },
+  "qihoo": {
+    "zh": "360",
+    "names": [
+      "奇虎360",
+      "360集团",
+      "360安全"
+    ]
+  },
+  "sina": {
+    "zh": "新浪",
+    "names": [
+      "新浪"
+    ]
+  },
+  "zhipu": {
+    "zh": "智谱",
+    "names": [
+      "智谱",
+      "Zhipu",
+      "Z.ai",
+      "GLM"
+    ],
+    "big": true
+  },
+  "moonshot": {
+    "zh": "月之暗面",
+    "names": [
+      "月之暗面",
+      "Kimi",
+      "Moonshot"
+    ]
+  },
+  "deepseek": {
+    "zh": "DeepSeek",
+    "names": [
+      "DeepSeek",
+      "深度求索"
+    ],
+    "big": true
+  },
+  "minimax": {
+    "zh": "MiniMax",
+    "names": [
+      "MiniMax",
+      "稀宇科技"
+    ]
+  },
+  "stepfun": {
+    "zh": "阶跃星辰",
+    "names": [
+      "阶跃星辰",
+      "StepFun"
+    ]
+  },
+  "doubao": {
+    "zh": "豆包",
+    "names": [
+      "豆包",
+      "Doubao"
+    ],
+    "big": true
+  },
+  "hunyuan": {
+    "zh": "混元",
+    "names": [
+      "混元",
+      "Hunyuan"
+    ],
+    "big": true
+  },
+  "iflytek": {
+    "zh": "科大讯飞",
+    "names": [
+      "科大讯飞",
+      "讯飞",
+      "iFlytek"
+    ]
+  },
+  "sensetime": {
+    "zh": "商汤",
+    "names": [
+      "商汤",
+      "SenseTime"
+    ]
+  },
+  "megvii": {
+    "zh": "旷视",
+    "names": [
+      "旷视",
+      "Megvii"
+    ]
+  },
+  "baichuan": {
+    "zh": "百川智能",
+    "names": [
+      "百川智能",
+      "百川"
+    ]
+  },
+  "perplexity": {
+    "zh": "Perplexity",
+    "names": [
+      "Perplexity"
+    ]
+  },
+  "midjourney": {
+    "zh": "Midjourney",
+    "names": [
+      "Midjourney"
+    ]
+  },
+  "mistral": {
+    "zh": "Mistral",
+    "names": [
+      "Mistral"
+    ]
+  },
+  "huggingface": {
+    "zh": "Hugging Face",
+    "names": [
+      "Hugging Face",
+      "HuggingFace"
+    ]
+  },
+  "characterai": {
+    "zh": "Character.AI",
+    "names": [
+      "Character.AI",
+      "Character AI"
+    ]
+  },
+  "elevenlabs": {
+    "zh": "ElevenLabs",
+    "names": [
+      "ElevenLabs"
+    ]
+  },
+  "cohere": {
+    "zh": "Cohere",
+    "names": [
+      "Cohere"
+    ]
+  },
+  "gemma": {
+    "zh": "Gemma",
+    "names": [
+      "Gemma"
+    ]
+  },
+  "stabilityai": {
+    "zh": "Stability AI",
+    "names": [
+      "Stability AI"
+    ]
+  },
+  "runway": {
+    "zh": "Runway",
+    "names": [
+      "Runway"
+    ]
+  },
+  "cursor": {
+    "zh": "Cursor",
+    "names": [
+      "Cursor"
+    ]
+  },
+  "dji": {
+    "zh": "大疆",
+    "names": [
+      "大疆",
+      "DJI"
+    ]
+  },
+  "insta360": {
+    "zh": "影石",
+    "names": [
+      "影石",
+      "Insta360"
+    ]
+  },
+  "pico": {
+    "zh": "PICO",
+    "names": [
+      "PICO"
+    ]
+  },
+  "byd": {
+    "zh": "比亚迪",
+    "names": [
+      "比亚迪",
+      "BYD"
+    ]
+  },
+  "nio": {
+    "zh": "蔚来",
+    "names": [
+      "蔚来",
+      "NIO",
+      "乐道"
+    ]
+  },
+  "xpeng": {
+    "zh": "小鹏",
+    "names": [
+      "小鹏",
+      "XPeng"
+    ]
+  },
+  "liauto": {
+    "zh": "理想汽车",
+    "names": [
+      "理想汽车",
+      "Li Auto"
+    ]
+  },
+  "geely": {
+    "zh": "吉利",
+    "names": [
+      "吉利",
+      "Geely"
+    ]
+  },
+  "uber": {
+    "zh": "Uber",
+    "names": [
+      "Uber",
+      "优步"
+    ]
+  },
+  "airbnb": {
+    "zh": "Airbnb",
+    "names": [
+      "Airbnb",
+      "爱彼迎"
+    ]
+  },
+  "netflix": {
+    "zh": "Netflix",
+    "names": [
+      "Netflix",
+      "奈飞"
+    ],
+    "big": true
+  },
+  "disney": {
+    "zh": "迪士尼",
+    "names": [
+      "迪士尼",
+      "Disney"
+    ],
+    "big": true
+  },
+  "spotify": {
+    "zh": "Spotify",
+    "names": [
+      "Spotify"
+    ]
+  },
+  "discord": {
+    "zh": "Discord",
+    "names": [
+      "Discord"
+    ]
+  },
+  "telegram": {
+    "zh": "Telegram",
+    "names": [
+      "Telegram"
+    ]
+  },
+  "reddit": {
+    "zh": "Reddit",
+    "names": [
+      "Reddit"
+    ]
+  },
+  "snapchat": {
+    "zh": "Snapchat",
+    "names": [
+      "Snapchat"
+    ]
+  },
+  "epic": {
+    "zh": "Epic Games",
+    "names": [
+      "Epic Games"
+    ],
+    "big": true
+  },
+  "valve": {
+    "zh": "Valve",
+    "names": [
+      "Valve"
+    ],
+    "big": true
+  },
+  "steam": {
+    "zh": "Steam",
+    "names": [
+      "Steam Deck",
+      "Steam"
+    ],
+    "big": true
+  },
+  "mihoyo": {
+    "zh": "米哈游",
+    "names": [
+      "米哈游",
+      "miHoYo",
+      "HoYoverse"
+    ]
+  },
+  "genshin": {
+    "zh": "原神",
+    "names": [
+      "原神",
+      "Genshin"
+    ]
+  },
+  "rockstar": {
+    "zh": "Rockstar",
+    "names": [
+      "Rockstar",
+      "Take-Two",
+      "GTA"
+    ]
+  },
+  "capcom": {
+    "zh": "卡普空",
+    "names": [
+      "卡普空",
+      "Capcom"
+    ]
+  },
+  "ubisoft": {
+    "zh": "育碧",
+    "names": [
+      "育碧",
+      "Ubisoft"
+    ]
+  },
+  "squareenix": {
+    "zh": "史克威尔艾尼克斯",
+    "names": [
+      "Square Enix",
+      "史克威尔艾尼克斯"
+    ]
+  },
+  "roblox": {
+    "zh": "Roblox",
+    "names": [
+      "Roblox"
+    ]
+  },
+  "adobe": {
+    "zh": "Adobe",
+    "names": [
+      "Adobe"
+    ],
+    "big": true
+  },
+  "figma": {
+    "zh": "Figma",
+    "names": [
+      "Figma"
+    ]
+  },
+  "notion": {
+    "zh": "Notion",
+    "names": [
+      "Notion"
+    ]
+  },
+  "slack": {
+    "zh": "Slack",
+    "names": [
+      "Slack"
+    ]
+  },
+  "shopify": {
+    "zh": "Shopify",
+    "names": [
+      "Shopify"
+    ]
+  },
+  "stripe": {
+    "zh": "Stripe",
+    "names": [
+      "Stripe"
+    ]
+  },
+  "paypal": {
+    "zh": "PayPal",
+    "names": [
+      "PayPal",
+      "贝宝"
+    ]
+  },
+  "mastercard": {
+    "zh": "万事达",
+    "names": [
+      "Mastercard",
+      "万事达"
+    ]
+  },
+  "salesforce": {
+    "zh": "Salesforce",
+    "names": [
+      "Salesforce"
+    ],
+    "big": true
+  },
+  "oracle": {
+    "zh": "甲骨文",
+    "names": [
+      "甲骨文",
+      "Oracle"
+    ],
+    "big": true
+  },
+  "sap": {
+    "zh": "SAP",
+    "names": [
+      "SAP"
+    ]
+  },
+  "ibm": {
+    "zh": "IBM",
+    "names": [
+      "IBM"
+    ],
+    "big": true
+  },
+  "cisco": {
+    "zh": "思科",
+    "names": [
+      "思科",
+      "Cisco"
+    ]
+  },
+  "dell": {
+    "zh": "戴尔",
+    "names": [
+      "戴尔",
+      "Dell"
+    ],
+    "big": true
+  },
+  "hp": {
+    "zh": "惠普",
+    "names": [
+      "惠普",
+      "HP Inc"
+    ],
+    "big": true
+  },
+  "asus": {
+    "zh": "华硕",
+    "names": [
+      "华硕",
+      "ASUS"
+    ]
+  },
+  "softbank": {
+    "zh": "软银",
+    "names": [
+      "软银",
+      "SoftBank"
+    ]
+  },
+  "foxconn": {
+    "zh": "富士康",
+    "names": [
+      "富士康",
+      "Foxconn"
+    ]
+  },
+  "deepl": {
+    "zh": "DeepL",
+    "names": [
+      "DeepL"
+    ]
+  },
+  "linux": {
+    "zh": "Linux",
+    "names": [
+      "Linux"
+    ],
+    "big": true
+  },
+  "ubuntu": {
+    "zh": "Ubuntu",
+    "names": [
+      "Ubuntu"
+    ]
+  },
+  "python": {
+    "zh": "Python",
+    "names": [
+      "Python"
+    ]
+  },
+  "docker": {
+    "zh": "Docker",
+    "names": [
+      "Docker"
+    ],
+    "big": true
+  },
+  "kubernetes": {
+    "zh": "Kubernetes",
+    "names": [
+      "Kubernetes",
+      "K8s"
+    ],
+    "big": true
+  },
+  "cloudflare": {
+    "zh": "Cloudflare",
+    "names": [
+      "Cloudflare"
+    ],
+    "big": true
+  },
+  "firefox": {
+    "zh": "Firefox",
+    "names": [
+      "Firefox",
+      "火狐",
+      "Mozilla"
+    ],
+    "big": true
+  },
+  "unity3d": {
+    "zh": "Unity",
+    "names": [
+      "Unity引擎",
+      "Unity Engine"
+    ]
+  },
+  "unreal": {
+    "zh": "虚幻引擎",
+    "names": [
+      "虚幻引擎",
+      "Unreal Engine"
+    ]
+  },
+  "nasa": {
+    "zh": "NASA",
+    "names": [
+      "NASA",
+      "美国国家航空航天局",
+      "美国宇航局"
+    ],
+    "big": true
+  },
+  "coinbase": {
+    "zh": "Coinbase",
+    "names": [
+      "Coinbase"
+    ]
+  },
+  "binance": {
+    "zh": "币安",
+    "names": [
+      "币安",
+      "Binance"
+    ]
+  },
+  "bitcoin": {
+    "zh": "比特币",
+    "names": [
+      "比特币",
+      "Bitcoin",
+      "BTC"
+    ]
+  },
+  "ethereum": {
+    "zh": "以太坊",
+    "names": [
+      "以太坊",
+      "Ethereum"
+    ]
+  },
+  "eu": {
+    "zh": "欧盟",
+    "names": [
+      "欧盟",
+      "European Union"
+    ]
+  }
+}
