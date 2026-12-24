@@ -547,6 +547,24 @@ class TestServer(TempDataCase):
         self.assertEqual(server.search("完全不存在的关键词"), [])
         self.assertEqual(server.search("   "), [])
 
+    def test_settings_keywords(self):
+        # 只带关键词时不碰别的设置
+        saved = server.save_settings({"keywords": [" OpenAI ", "芯片", "openai", "", "星舰"]})
+        self.assertEqual(saved, {"keywords": ["OpenAI", "芯片", "星舰"]})
+        settings = store.load_settings()
+        self.assertEqual(settings["auto_fetch_minutes"], 30)
+        self.assertEqual(server.app_state()["keywords"], ["OpenAI", "芯片", "星舰"])
+        # 改自动刷新时不碰关键词
+        server.save_settings({"auto_fetch_minutes": 15})
+        self.assertEqual(store.load_settings()["keywords"], ["OpenAI", "芯片", "星舰"])
+        self.assertEqual(store.load_settings()["auto_fetch_minutes"], 15)
+        server.save_settings({"keywords": []})
+        self.assertEqual(server.app_state()["keywords"], [])
+        for bad in ({"keywords": "芯片"}, {"keywords": ["x" * 31]}, {"keywords": ["k%d" % i for i in range(51)]},
+                    {"keywords": [1]}, {"auto_fetch_minutes": "abc"}, {}):
+            with self.assertRaises(server.ApiError):
+                server.save_settings(bad)
+
     def test_upgrade_clusters(self):
         old, sealed = yesterday(), ten_days_ago()
         store.save_inbox(old, {"items": [{"id": "a", "title": "苹果发布 iOS 27.4", "source": "macrumors"},
@@ -560,6 +578,60 @@ class TestServer(TempDataCase):
         self.assertEqual(store.load_inbox(old)["cluster_algo"], cluster.ALGO)
         self.assertEqual(len(store.load_inbox(old)["clusters"]), 1)
         self.assertEqual(store.load_inbox(sealed)["cluster_algo"], "v0")
+
+
+# ---------- 访问地址的校验 ----------
+
+class TestHostChecks(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(server, "ALLOWED_HOSTS",
+                                    ["nas.local", "*.example.com:8765", "192.168.1.20"])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def check(self, headers):
+        handler = object.__new__(server.Handler)
+        handler.headers = headers
+        handler._check_host()
+        handler._check_origin()
+
+    def test_default_addresses(self):
+        self.assertTrue(server._host_allowed("127.0.0.1:8765"))
+        self.assertTrue(server._host_allowed("localhost:8765"))
+        self.assertTrue(server._host_allowed("[::1]:8765"))
+        self.assertFalse(server._host_allowed("192.168.1.5:8765"))
+        self.assertFalse(server._host_allowed("evil.example:8765"))
+        self.assertFalse(server._host_allowed(""))
+
+    def test_tailscale_addresses(self):
+        # Tailscale 的地址段和设备名默认放行：放在 NAS 上运行时不用配置
+        self.assertTrue(server._host_allowed("100.101.102.103:8765"))
+        self.assertTrue(server._host_allowed("nas.tail1234.ts.net:8765"))
+        self.assertTrue(server._host_allowed("[fd7a:115c:a1e0::1]:8765"))
+        # 100.x 不等于 Tailscale：它的地址段是 100.64.0.0 – 100.127.255.255
+        self.assertFalse(server._host_allowed("100.128.0.1:8765"))
+        self.assertFalse(server._host_allowed("a.ts.net.evil.com:8765"))
+        self.assertFalse(server._host_allowed("not-ts.net:8765"))
+
+    def test_extra_rules(self):
+        self.assertTrue(server._host_allowed("NAS.local:8765"))
+        self.assertTrue(server._host_allowed("nas.local:9000"))       # 规则没写端口，任何端口都行
+        self.assertTrue(server._host_allowed("a.example.com:8765"))
+        self.assertFalse(server._host_allowed("a.example.com:9000"))   # 规则写了端口，必须一致
+        self.assertFalse(server._host_allowed("example.com:8765"))     # *.example.com 不含 example.com 本身
+        self.assertTrue(server._host_allowed("192.168.1.20:8765"))
+
+    def test_handler_checks(self):
+        self.check({"Host": "127.0.0.1:8765", "Origin": "http://127.0.0.1:8765"})
+        self.check({"Host": "100.101.102.103:8765", "Origin": "http://100.101.102.103:8765"})
+        self.check({"Host": "nas.local:8765", "Origin": "https://nas.local"})
+        self.check({"Host": "127.0.0.1:8765"})                         # 不带 Origin 的请求（curl、脚本）
+        with self.assertRaises(server.ApiError):
+            self.check({"Host": "evil.example:8765"})
+        with self.assertRaises(server.ApiError):
+            self.check({"Host": "127.0.0.1:8765", "Origin": "https://evil.example"})
+        with self.assertRaises(server.ApiError):
+            self.check({"Host": "127.0.0.1:8765", "Origin": "null"})
 
 
 if __name__ == "__main__":

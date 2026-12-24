@@ -7,10 +7,13 @@
     python server.py --open       # 启动并自动打开浏览器（start.bat 用的是这个）
     python server.py --no-fetch   # 启动时不自动抓取（平时不需要）
 
-只监听本机 127.0.0.1，局域网里的其他设备访问不到。
+默认只监听本机 127.0.0.1，局域网里的其他设备访问不到。想从别的设备访问（手机、放在 NAS 上
+长期运行）最简单的办法是 Tailscale：它分配的地址和设备名默认就是允许的，不用额外配置。
+需要让局域网里的设备直接访问时，用 --listen 0.0.0.0 加 --allow-host。
 """
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -29,7 +32,7 @@ import crawler
 import store
 
 APP = "tech-chronicle"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 DEFAULT_PORT = 8765
 WEB_DIR = os.path.join(store.ROOT, "web")
 MAX_BODY = 4 * 1024 * 1024
@@ -38,6 +41,14 @@ SCHEDULER_TICK = 15          # 后台线程每隔多少秒检查一次是否到�
 FETCH_LOCK = threading.Lock()   # 同一时刻只允许一次抓取
 STATE = {"fetching": False, "next_auto_fetch_at": None}
 SKIP_STARTUP_FETCH = False
+
+# --allow-host 传进来的额外允许访问的地址，见 _host_allowed
+ALLOWED_HOSTS = []
+_LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+# Tailscale 给每台设备分配的地址段（IPv4 和 IPv6）和它的设备名后缀（xxx.ts.net）。
+# 网站只监听本机时，外面的请求只有 Tailscale 能转进来，所以这些地址一律放行，
+# 放在 NAS 上运行时不用再配置。
+_TS_NETS = (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48"))
 
 _DAY_RE = re.compile(r"^/api/day/(\d{4}-\d{2}-\d{2})$")
 _SEAL_RE = re.compile(r"^/api/day/(\d{4}-\d{2}-\d{2})/(seal|unseal)$")
@@ -155,6 +166,7 @@ def app_state():
         "last_fetch_at": settings.get("last_fetch_at"),
         "next_auto_fetch_at": STATE["next_auto_fetch_at"],
         "auto_fetch_minutes": settings.get("auto_fetch_minutes") or 0,
+        "keywords": settings.get("keywords") or [],
         "source_count": sum(1 for s in store.load_sources() if s.get("enabled", True) and s.get("url")),
         "days": store.list_days(),
     }
@@ -398,19 +410,92 @@ def delete_source(source_id):
     raise ApiError(404, "没有这个来源")
 
 
+MAX_KEYWORDS = 50          # 关注关键词最多多少个
+KEYWORD_LEN = 30           # 每个关键词最多多少个字
+
+
+def _clean_keywords(value):
+    """整理关注关键词：去掉首尾空白、不分大小写去重。"""
+    if not isinstance(value, list):
+        raise ApiError(400, "关键词需要是列表")
+    out, seen = [], set()
+    for item in value:
+        if not isinstance(item, str):
+            raise ApiError(400, "每个关键词需要是文字")
+        word = item.strip()
+        if not word:
+            continue
+        if len(word) > KEYWORD_LEN:
+            raise ApiError(400, "每个关键词最多 %d 个字" % KEYWORD_LEN)
+        if word.lower() in seen:
+            continue
+        seen.add(word.lower())
+        out.append(word)
+    if len(out) > MAX_KEYWORDS:
+        raise ApiError(400, "关键词最多 %d 个" % MAX_KEYWORDS)
+    return out
+
+
 def save_settings(payload):
+    """保存设置。只改请求里带了的项：auto_fetch_minutes（自动刷新间隔）或 keywords（关注关键词）。"""
     if not isinstance(payload, dict):
         raise ApiError(400, "数据需要是一个对象")
-    try:
-        minutes = int(payload.get("auto_fetch_minutes", 30))
-    except (TypeError, ValueError):
-        raise ApiError(400, "自动刷新间隔需要是整数")
-    minutes = max(0, min(24 * 60, minutes))
+    updated = {}
+    if "auto_fetch_minutes" in payload:
+        try:
+            minutes = int(payload.get("auto_fetch_minutes", 30))
+        except (TypeError, ValueError):
+            raise ApiError(400, "自动刷新间隔需要是整数")
+        updated["auto_fetch_minutes"] = max(0, min(24 * 60, minutes))
+    if "keywords" in payload:
+        updated["keywords"] = _clean_keywords(payload.get("keywords"))
+    if not updated:
+        raise ApiError(400, "没有要保存的设置")
     with store.LOCK:
         settings = store.load_settings()
-        settings["auto_fetch_minutes"] = minutes
+        settings.update(updated)
         store.save_settings(settings)
-    return {"auto_fetch_minutes": minutes}
+    return updated
+
+
+def _split_host(text):
+    """把 Host / Origin 里的「主机名:端口」拆开：返回 (主机名, 端口)，都转成小写。"""
+    text = (text or "").strip().lower()
+    if text.startswith("["):                     # [IPv6 地址]:端口
+        hostname, _sep, rest = text[1:].partition("]")
+        return hostname, rest.lstrip(":")
+    hostname, sep, port = text.rpartition(":")
+    return (hostname, port) if sep else (text, "")
+
+
+def _host_allowed(host):
+    """这个 Host / Origin 是不是这个网站自己的地址。
+
+    默认只认本机地址和 Tailscale 里的地址（100.64.0.0/10 段的 IP、*.ts.net 的设备名），
+    --allow-host 可以再加，比如 nas.local 或 *.example.com（带不带端口都行）。
+    校验它是为了防「DNS 重绑定」：别的网页不能把自己的域名解析到本机，再冒充本网站调用接口。
+    """
+    hostname, port = _split_host(host)
+    if hostname in _LOOPBACK:
+        return True
+    try:
+        address = ipaddress.ip_address(hostname)
+    except ValueError:
+        address = None
+    if address is not None and any(address.version == net.version and address in net for net in _TS_NETS):
+        return True
+    if hostname.endswith(".ts.net"):
+        return True
+    for rule in ALLOWED_HOSTS:
+        name, rule_port = _split_host(rule)
+        if rule_port and port and rule_port != port:
+            continue
+        if name.startswith("*."):
+            if hostname.endswith(name[1:]):
+                return True
+        elif hostname == name:
+            return True
+    return False
 
 
 # ---------- HTTP ----------
@@ -488,17 +573,22 @@ class Handler(BaseHTTPRequestHandler):
             traceback.print_exc()
             self._send_json(500, {"ok": False, "error": "服务出了点问题：%s" % exc})
 
-    # ---- 安全：只接受本机页面发来的请求 ----
+    # ---- 安全：只接受指向这个网站自己地址的请求（防「DNS 重绑定」） ----
 
     def _check_host(self):
-        host = (self.headers.get("Host") or "").strip().lower()
-        if host not in self.server.allowed_hosts:
-            raise ApiError(403, "只接受来自本机的请求")
+        if not _host_allowed(self.headers.get("Host")):
+            raise ApiError(403, "只接受指向本网站地址的请求")
 
     def _check_origin(self):
-        origin = (self.headers.get("Origin") or "").strip()
-        if origin and origin not in self.server.allowed_origins:
-            raise ApiError(403, "只接受来自本机页面的请求")
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        if not origin:
+            return
+        for scheme in ("https://", "http://"):
+            if origin.startswith(scheme):
+                if _host_allowed(origin[len(scheme):].rstrip("/")):
+                    return
+                break
+        raise ApiError(403, "只接受来自本网站页面的请求")
 
     # ---- 收发 ----
 
@@ -573,11 +663,15 @@ def _already_running(port):
 
 
 def main(argv=None):
-    global SKIP_STARTUP_FETCH
+    global SKIP_STARTUP_FETCH, ALLOWED_HOSTS
     parser = argparse.ArgumentParser(description="科技圈大事记 · 本地服务")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="端口，默认 %d" % DEFAULT_PORT)
     parser.add_argument("--open", action="store_true", help="启动后自动打开浏览器")
     parser.add_argument("--no-fetch", action="store_true", help="启动时不自动抓取")
+    parser.add_argument("--listen", default="127.0.0.1", metavar="地址",
+                        help="监听地址，默认 127.0.0.1（只有本机能访问）；写 0.0.0.0 则局域网里的设备也能访问")
+    parser.add_argument("--allow-host", action="append", default=[], metavar="地址",
+                        help="额外允许访问的地址，可以写多次，例如 nas.local 或 *.example.com")
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -585,6 +679,7 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
     SKIP_STARTUP_FETCH = args.no_fetch
+    ALLOWED_HOSTS = [rule for rule in args.allow_host if rule and rule.strip()]
 
     if _already_running(args.port):
         print("服务已经在运行了，直接打开浏览器即可。", flush=True)
@@ -596,13 +691,13 @@ def main(argv=None):
     store.load_sources()
     upgrade_clusters()
     try:
-        httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+        httpd = ThreadingHTTPServer((args.listen, args.port), Handler)
     except OSError:
         # 默认端口被别的程序占着：往后找一个能用的
         httpd = None
         for port in range(args.port + 1, args.port + 30):
             try:
-                httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+                httpd = ThreadingHTTPServer((args.listen, port), Handler)
                 break
             except OSError:
                 continue
@@ -611,9 +706,8 @@ def main(argv=None):
             return 1
     httpd.daemon_threads = True
     port = httpd.server_address[1]
-    httpd.allowed_hosts = {"127.0.0.1:%d" % port, "localhost:%d" % port}
-    httpd.allowed_origins = {"http://127.0.0.1:%d" % port, "http://localhost:%d" % port}
-    url = "http://127.0.0.1:%d/" % port
+    shown = "127.0.0.1" if args.listen in ("127.0.0.1", "0.0.0.0", "::", "localhost") else args.listen
+    url = "http://%s:%d/" % (shown, port)
 
     threading.Thread(target=scheduler_loop, daemon=True).start()
     if args.open:

@@ -1,3 +1,4 @@
-# 文本文件统一用 LF 存放，只有 Windows 批处理必须是 CRLF，否则双击可能闪退
+# 文本文件统一用 LF 存放；Windows 批处理必须是 CRLF，否则双击可能闪退
 * text=auto
 *.bat text eol=crlf
+*.sh text eol=lf

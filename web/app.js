@@ -85,12 +85,29 @@
 
   /* ---------- 状态与接口 ---------- */
 
+  // 「全部快讯」的排序方式。排序是个人的查看习惯，记在浏览器里；关注关键词存在设置里。
+  const SORTS = [
+    { id: 'new', name: '最新在前', desc: '所有来源的最新标题，按发布时间排列' },
+    { id: 'old', name: '最早在前', desc: '按发布时间排列，最早的在最前面' },
+    { id: 'hot', name: '按热度', desc: '先看同一件事被多少家媒体报道，再看社区分数' },
+  ];
+  function loadSort() {
+    try {
+      const saved = localStorage.getItem('tc.sort');
+      return SORTS.some((s) => s.id === saved) ? saved : 'new';
+    } catch (e) {
+      return 'new';              // 浏览器不允许本地存储时用默认值
+    }
+  }
+
   const state = {
     boot: null,            // /api/state
     date: null,            // 正在查看的日期
     day: null,             // /api/day/<日期>
     error: null,
     filter: { q: '', source: '' },
+    sort: loadSort(),
+    kwDraft: '',           // 关键词输入框里还没提交的内容（重新渲染时保留）
     rawLimit: RAW_STEP,
     expanded: new Set(),   // 展开了成员列表的热点
     fetching: false,
@@ -325,15 +342,157 @@
     return map;
   }
 
+  /* ---- 全部快讯：排序与关注关键词 ---- */
+
+  function keywords() { return (state.boot && state.boot.keywords) || []; }
+
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  // 每个关键词一个正则，只在关键词变化时重建一次
+  let kwCache = { key: null, list: [] };
+  function keywordMatchers() {
+    const words = keywords(), key = words.join('\n');
+    if (kwCache.key !== key) kwCache = { key: key, list: words.map((w) => new RegExp(escapeRe(w), 'gi')) };
+    return kwCache.list;
+  }
+
+  // 英文关键词要是一个完整的词：「AI」能命中「OpenAI」里的 AI，但不会命中「said」「China」。
+  // 小写字母后面接大写，算另一个词的开头（OpenAI、iPhone）。中文关键词的前后不受限制。
+  const isLetter = (ch) => !!ch && /[A-Za-z]/.test(ch);
+  function wordStart(title, at, word) {
+    if (!isLetter(word[0]) || !isLetter(title[at - 1])) return true;
+    return /[a-z]/.test(title[at - 1]) && /[A-Z]/.test(word[0]);
+  }
+  function wordEnd(title, at, word) { return !isLetter(word[word.length - 1]) || !isLetter(title[at]); }
+
+  // 标题里所有命中的关键词的位置（k 是第几个关键词），按先后排好、互不重叠
+  function findHits(title) {
+    const hits = [];
+    keywordMatchers().forEach((re, k) => {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(title))) {
+        const end = m.index + m[0].length;
+        if (wordStart(title, m.index, m[0]) && wordEnd(title, end, m[0])) hits.push({ at: m.index, end: end, k: k });
+        re.lastIndex = m.index + 1;
+      }
+    });
+    if (hits.length < 2) return hits;
+    // 同一个位置上长的优先，所以「OpenAI」不会被「AI」截断
+    hits.sort((a, b) => a.at - b.at || b.end - a.end);
+    let last = 0;
+    return hits.filter((h) => { const ok = h.at >= last; if (ok) last = h.end; return ok; });
+  }
+
+  function markTitle(title) {
+    const hits = findHits(title);
+    if (!hits.length) return esc(title);
+    let html = '', at = 0;
+    hits.forEach((h) => {
+      html += esc(title.slice(at, h.at)) + '<mark class="kw">' + esc(title.slice(h.at, h.end)) + '</mark>';
+      at = h.end;
+    });
+    return html + esc(title.slice(at));
+  }
+
+  function heatPoints(item) { return (item.meta && Number(item.meta.points)) || 0; }
+
+  function sortRaw(list) {
+    const hot = hotMap();
+    const rows = list.map((i) => ({ i: i, t: Date.parse(i.published || '') }));
+    // 没有发布时间的条目排在最后
+    const untimed = (a, b) => (isNaN(a.t) ? 1 : 0) - (isNaN(b.t) ? 1 : 0);
+    let cmp;
+    if (state.sort === 'hot') {
+      // 热度：先看同一件事被多少家媒体报道，再看社区分数，最后看时间
+      cmp = (a, b) => ((hot.get(b.i.id) || 1) - (hot.get(a.i.id) || 1)) || (heatPoints(b.i) - heatPoints(a.i))
+        || untimed(a, b) || ((b.t || 0) - (a.t || 0));
+    } else if (state.sort === 'old') {
+      cmp = (a, b) => untimed(a, b) || (a.t - b.t);
+    } else {
+      cmp = (a, b) => untimed(a, b) || ((b.t || 0) - (a.t || 0));
+    }
+    return rows.sort(cmp).map((r) => r.i);
+  }
+
+  // 排好序后，再把含关键词的挑到最前面。同时命中几个不同关键词的更靠前，
+  // 一样的就保持原来的顺序（同一个词出现几次不影响）
+  function arrangeRaw(list) {
+    const sorted = sortRaw(list);
+    if (!keywords().length) return { matched: [], rest: sorted };
+    // 每条先算好命中了几个关键词，下面排序时就不用反复算
+    const count = new Map(), matched = [], rest = [];
+    sorted.forEach((i) => {
+      const n = new Set(findHits(i.title).map((h) => h.k)).size;
+      count.set(i.id, n);
+      (n ? matched : rest).push(i);
+    });
+    matched.sort((a, b) => count.get(b.id) - count.get(a.id));
+    return { matched: matched, rest: rest };
+  }
+
+  function rawRow(i, hot) {
+    const n = hot.get(i.id), pts = heatPoints(i);
+    const heat = state.sort === 'hot' && (n || pts)
+      ? '<span class="heat" title="' + (n ? n + ' 个来源报道了同一件事' : '') + (n && pts ? '，' : '')
+        + (pts ? esc(i.source_name) + ' ' + pts + ' 分' : '') + '">'
+        + esc([n ? n + ' 家' : '', pts ? pts + ' 分' : ''].filter(Boolean).join(' · ')) + '</span>' : '';
+    return '<a class="raw-row" href="' + safeUrl(i.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(i.snippet || i.title) + '">'
+      + (n ? '<i class="hot-mark" title="被 ' + n + ' 个来源同时报道"></i>' : '<i></i>')
+      + '<time class="time">' + esc(clock(i.published) || '--:--') + '</time><span class="src">' + esc(i.source_name) + '</span>'
+      + '<span class="raw-main">' + heat + '<span class="raw-title">' + markTitle(i.title) + '</span></span>'
+      + '<span class="raw-ext">' + icon('external') + '</span></a>';
+  }
+
   function viewRawList() {
     const list = rawItems(), hot = hotMap();
     if (!list.length) return '<div class="raw-empty">' + (allItems().length ? '没有符合条件的快讯，换个关键词试试。' : '') + '</div>';
-    const shown = list.slice(0, state.rawLimit);
-    return shown.map((i) => '<a class="raw-row" href="' + safeUrl(i.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(i.snippet || i.title) + '">'
-      + (hot.has(i.id) ? '<i class="hot-mark" title="被 ' + hot.get(i.id) + ' 个来源同时报道"></i>' : '<i></i>')
-      + '<time class="time">' + esc(clock(i.published) || '--:--') + '</time><span class="src">' + esc(i.source_name) + '</span>'
-      + '<span class="raw-title">' + esc(i.title) + '</span><span class="raw-ext">' + icon('external') + '</span></a>').join('')
-      + (list.length > shown.length ? '<div class="load-more"><button class="btn btn-ghost btn-sm" data-act="load-more">再显示 ' + Math.min(RAW_STEP, list.length - shown.length) + ' 条（还有 ' + (list.length - shown.length) + ' 条）</button></div>' : '');
+    const groups = arrangeRaw(list);
+    const parts = [];
+    if (groups.matched.length) parts.push({ name: '含关键词的快讯', items: groups.matched });
+    parts.push({ name: groups.matched.length ? '其余快讯' : '', items: groups.rest });
+    let html = '', drawn = 0;
+    parts.every((part) => {
+      const take = part.items.slice(0, state.rawLimit - drawn);
+      if (!take.length) return drawn < state.rawLimit;
+      if (part.name) html += '<div class="raw-group">' + part.name + '<span class="n">' + part.items.length + '</span></div>';
+      html += take.map((i) => rawRow(i, hot)).join('');
+      drawn += take.length;
+      return drawn < state.rawLimit;
+    });
+    if (list.length > drawn) {
+      html += '<div class="load-more"><button class="btn btn-ghost btn-sm" data-act="load-more">再显示 '
+        + Math.min(RAW_STEP, list.length - drawn) + ' 条（还有 ' + (list.length - drawn) + ' 条）</button></div>';
+    }
+    return html;
+  }
+
+  // 「全部快讯」上方和「来源与设置」里用的是同一个关键词栏，输入框用 class 找，不用 id。
+  // label：要不要带「关注关键词」这个小标题（设置里已经有标题了，就不带）
+  function viewKeywordBar(label) {
+    const words = keywords();
+    return '<div class="kw-bar">' + (label ? '<span class="kw-label">' + icon('sparkles') + '关注关键词</span>' : '')
+      + words.map((w) => '<span class="kw-chip">' + esc(w)
+        + '<button class="kw-x" data-act="kw-del" data-id="' + esc(w) + '" title="删除「' + esc(w) + '」" aria-label="删除关键词 ' + esc(w) + '">' + icon('x') + '</button></span>').join('')
+      + '<form class="kw-add"><input class="kw-input" type="text" maxlength="30" autocomplete="off" aria-label="添加关注关键词" '
+        + 'placeholder="' + (words.length ? '添加关键词' : '添加关键词，命中的快讯排在最前面') + '" value="' + esc(state.kwDraft) + '">'
+      + '<button class="btn btn-ghost btn-sm" type="submit">' + icon('plus') + '添加</button></form></div>';
+  }
+
+  function viewKeywordSettings() {
+    return '<div class="h5">关注关键词</div>'
+      + '<div class="kw-setting"><p>标题里含这些词的快讯会排在「全部快讯」的最上面，命中的词标黄。最多 50 个，每个最多 30 个字。</p>'
+      + viewKeywordBar(false) + '</div>';
+  }
+
+  // 关键词有增减时，把「来源与设置」里的那一份也更新一下（弹窗开着的时候才需要）
+  function refreshKeywordSettings() {
+    const box = document.getElementById('kw-settings');
+    if (!box) return;
+    const focused = box.contains(document.activeElement);
+    box.innerHTML = viewKeywordSettings();
+    const input = box.querySelector('.kw-input');
+    if (input && focused) input.focus();
   }
 
   function viewRaw() {
@@ -344,11 +503,15 @@
     const chips = [{ id: '', name: '全部', n: items.length }].concat(
       Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).map((pair) => ({ id: pair[0], name: names.get(pair[0]), n: pair[1] })));
     return '<section class="sec" id="sec-raw"><div class="sec-head"><h2>' + icon('list') + '全部快讯<span class="count" id="raw-count">' + rawItems().length + '</span></h2>'
-      + '<p class="sec-desc">所有来源的最新标题，按发布时间排列</p></div>'
-      + '<div class="raw-tools"><div class="raw-search"><span class="raw-search-icon">' + icon('search') + '</span>'
+      + '<p class="sec-desc">' + SORTS.filter((s) => s.id === state.sort).map((s) => s.desc).join('') + '</p></div>'
+      + '<div class="raw-tools"><div class="raw-bar"><div class="raw-search"><span class="raw-search-icon">' + icon('search') + '</span>'
       + '<input id="raw-q" type="search" placeholder="在当天的快讯里筛选，比如「苹果」" value="' + esc(state.filter.q) + '" autocomplete="off" aria-label="筛选当天快讯"></div>'
+      + '<div class="seg" role="group" aria-label="快讯的排序方式">'
+      + SORTS.map((s) => '<button class="seg-btn' + (state.sort === s.id ? ' is-on' : '') + '" data-act="sort" data-id="' + s.id
+        + '" aria-pressed="' + (state.sort === s.id) + '">' + s.name + '</button>').join('') + '</div></div>'
       + '<div class="chips">' + chips.map((c) => '<button class="chip' + (state.filter.source === c.id ? ' is-on' : '') + '" data-act="filter" data-id="' + c.id + '">'
-        + esc(c.name) + '<span class="n">' + c.n + '</span></button>').join('') + '</div></div>'
+        + esc(c.name) + '<span class="n">' + c.n + '</span></button>').join('') + '</div>'
+      + viewKeywordBar(true)
       + '<div class="raw-list" id="raw-list">' + viewRawList() + '</div></section>';
   }
 
@@ -374,19 +537,41 @@
       + '</div>';
   }
 
+  // 「记录」列表换了日期时要不要把选中的那天滚到可见范围内
+  let renderedDate = null;
+
+  // 只滚动列表自己，不用 scrollIntoView（窄屏下侧栏是收在屏幕外的抽屉，那样会把整个页面带着滚）
+  function revealActiveDay(list) {
+    const row = list.querySelector('.day-row.is-active');
+    if (!row) return;
+    const r = row.getBoundingClientRect(), box = list.getBoundingClientRect();
+    if (r.top < box.top) list.scrollTop -= box.top - r.top + 4;
+    else if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom + 4;
+  }
+
   function render() {
     if (!state.boot) return;
-    // 重新渲染时不要打断正在输入的搜索框
+    // 重新渲染时不要打断正在输入的搜索框和关键词输入框（只管主区域里的，弹窗里的不会被重绘）
     const active = document.activeElement;
-    const keep = active && (active.id === 'raw-q' || active.id === 'gsearch-input')
+    const keep = active && mainEl.contains(active)
+      && (active.id === 'raw-q' || active.id === 'gsearch-input' || active.classList.contains('kw-input'))
       ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
+    // 「记录」列表自己会滚动：重绘前记下滚到了哪里，重绘后还原
+    const oldList = sidebarEl.querySelector('.daylist-body');
+    const listTop = oldList ? oldList.scrollTop : 0;
     sidebarEl.innerHTML = viewSidebar();
     sidebarEl.classList.toggle('is-open', state.menu);
+    const newList = sidebarEl.querySelector('.daylist-body');
+    if (newList) {
+      newList.scrollTop = listTop;
+      if (state.date !== renderedDate) revealActiveDay(newList);
+    }
+    renderedDate = state.date;
     mainEl.innerHTML = viewTopbar() + (state.day ? viewDay() : state.error ? viewError() : viewSkeleton());
     if (state.search.open || state.search.loading) renderSearchPop();
     onScroll();
     if (keep) {
-      const el = document.getElementById(keep.id);
+      const el = keep.id ? document.getElementById(keep.id) : mainEl.querySelector('.kw-input');
       if (el) { el.focus(); try { el.setSelectionRange(keep.start, keep.end); } catch (e) { /* ignore */ } }
     }
   }
@@ -669,6 +854,9 @@
         + '<li>想看最新的就点右上角的「获取最新消息」。只要启动窗口开着，平时也会每 30 分钟自动更新。</li>'
         + '<li>「多源热点」是同一件事被两家以上媒体报道的集合，可以当作「今天比较重要的事」。</li>'
         + '<li>一天过去后，确认内容完整就点「封存」。封存前会自动再获取一次，之后这一天不再变化。</li></ol>'
+        + '<h4>想先看什么</h4><p>「全部快讯」上方可以切换排序：最新在前、最早在前，或者按热度（先看同一件事被多少家媒体报道，再看社区分数）。'
+        + '关注关键词可以在「全部快讯」上方直接加减，也可以在左下角「来源与设置」里统一管理：标题里含关键词的快讯会排在最前面，命中的词会标黄。'
+        + '英文关键词按整个词算：关注「AI」能命中「OpenAI」，但不会命中「China」。</p>'
         + '<h4>没有 AI 也能用</h4><p>整个网站不依赖 AI：抓取、整理、封存都由本机的程序完成。AI 只是可选的帮手。</p>'
         + '<h4>有 AI 的时候</h4><p>在这个项目目录里打开 ZCode，对它说「<code>更新今天的事件</code>」或「<code>补录 12 月 18 日的事件</code>」，它会把当天真正重要的事件整理成「精选」，补上摘要和影响力评级。</p>'
         + '<h4>来源不想要了 / 想加新的</h4><p>都在左下角「来源与设置」里：内置来源可以开关，自己添加的可以删除。某个来源总是失败，关掉它就好，不影响别的。</p>'
@@ -704,6 +892,7 @@
       + '<div class="h5">自动刷新</div>'
       + '<div class="setting-row"><div>服务运行期间自动获取新快讯<span class="sub">关掉的话，只有你点「获取最新消息」时才会联网。想让当天的记录更完整，建议保持开启。</span></div>'
       + '<select class="select" id="auto-minutes">' + opt(0, '关闭') + opt(15, '每 15 分钟') + opt(30, '每 30 分钟') + opt(60, '每 60 分钟') + '</select></div>'
+      + '<div id="kw-settings">' + viewKeywordSettings() + '</div>'
       + '<div class="h5">来源（已开启 ' + list.filter((s) => s.enabled).length + ' / ' + list.length + '）</div>'
       + '<p style="font-size:13px;color:var(--ink-3);margin-top:4px">右侧的小竖条是最近几次抓取的结果。某个来源总是失败的话，关掉它就好。</p>'
       + rows
@@ -789,6 +978,40 @@
     }
   }
 
+  async function saveKeywords(words) {
+    const r = await api('POST', '/api/settings', { keywords: words });
+    if (state.boot) state.boot.keywords = r.keywords || [];
+    state.kwDraft = '';
+    state.rawLimit = RAW_STEP;
+    render();
+    refreshKeywordSettings();
+  }
+
+  async function addKeyword(value) {
+    const word = (value || '').trim();
+    if (!word) return;
+    const words = keywords();
+    if (words.some((w) => w.toLowerCase() === word.toLowerCase())) { toast('「' + word + '」已经在关注关键词里了'); return; }
+    try {
+      await saveKeywords(words.concat(word));
+      toast('已添加关键词「' + word + '」，命中的快讯排在最前面', 'ok');
+    } catch (e) {
+      toast(e.message, 'error', 6000);
+    }
+    // 方便连着添加下一个：弹窗开着时是弹窗里的输入框，平时是「全部快讯」上方的
+    const input = (state.modal || document).querySelector('.kw-input');
+    if (input) input.focus();
+  }
+
+  async function removeKeyword(word) {
+    try {
+      await saveKeywords(keywords().filter((w) => w !== word));
+      toast('已删除关键词「' + word + '」');
+    } catch (e) {
+      toast(e.message, 'error', 6000);
+    }
+  }
+
   /* ---------- 事件 ---------- */
 
   function onScroll() {
@@ -825,7 +1048,12 @@
       } else if (act === 'load-more') {
         state.rawLimit += RAW_STEP;
         rerenderRaw();
-      } else if (act === 'menu') { state.menu = !state.menu; sidebarEl.classList.toggle('is-open', state.menu); }
+      } else if (act === 'sort' && state.sort !== el.dataset.id) {
+        state.sort = el.dataset.id;
+        try { localStorage.setItem('tc.sort', state.sort); } catch (err) { /* 存不了也照常排序 */ }
+        state.rawLimit = RAW_STEP;
+        render();
+      } else if (act === 'kw-del') removeKeyword(el.dataset.id); else if (act === 'menu') { state.menu = !state.menu; sidebarEl.classList.toggle('is-open', state.menu); }
       else if (act === 'modal-close') closeModal();
       else if (act === 'sources-open') openSources();
       else if (act === 'help-open') openHelp();
@@ -845,6 +1073,7 @@
   document.addEventListener('input', (e) => {
     if (e.target.id === 'raw-q') { state.filter.q = e.target.value; state.rawLimit = RAW_STEP; rerenderRaw(); }
     else if (e.target.id === 'gsearch-input') onSearchInput();
+    else if (e.target.classList.contains('kw-input')) state.kwDraft = e.target.value;
   });
 
   document.addEventListener('change', (e) => {
@@ -855,6 +1084,7 @@
 
   document.addEventListener('submit', (e) => {
     if (e.target.id === 'add-source') { e.preventDefault(); addSource(e.target); }
+    else if (e.target.classList.contains('kw-add')) { e.preventDefault(); addKeyword(e.target.querySelector('.kw-input').value); }
   });
 
   document.addEventListener('keydown', (e) => {

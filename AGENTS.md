@@ -29,15 +29,23 @@ python crawler.py                # 不开服务，单独抓一轮并按日期归
 先 `curl http://127.0.0.1:8765/api/ping` 看服务是否已经在运行；已经在运行就不要再起一个。
 用户平时是双击 `start.bat` 启动的，那个黑色窗口关掉网站就停了。
 
+服务默认只监听本机，只接受指向本机地址和 Tailscale 地址（`100.64.0.0/10` 段的 IP、`*.ts.net` 的设备名）的请求。
+`--listen` 和 `--allow-host` 可以放宽，但页面没有登录功能，**不要在没有加登录的情况下把它开放到公网或局域网**。
+
+网站也可以放在 NAS 上长期运行，通过 Tailscale 访问：启动脚本是 `nas/start.sh`，做法见 README 的「从手机或外面访问」。
+这套在 NAS 上启动网站的步骤还没有在真机上验证过，帮用户做的时候要一步一步确认，不要假定它能直接跑通。
+那种情况下 NAS 上有一份独立的代码和数据，AI 在电脑上改了代码后要提醒用户同步过去。
+
 ## 接口
 
-服务只监听本机，并校验 `Host` / `Origin`。命令行工具（curl、Python）不带 `Origin`，可以直接调用。
+服务默认只监听本机，并校验请求指向的 `Host` / `Origin`（本机地址和 Tailscale 地址）。命令行工具（curl、Python）不带 `Origin`，
+可以直接调用；网站放在 NAS 上时，把地址换成 NAS 的 Tailscale 地址即可。
 所有 POST 的请求体和响应都是 JSON，响应里 `ok` 为 `false` 时看 `error`。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/ping` | 服务是否在运行 |
-| GET | `/api/state` | 今天的日期、是否正在抓取、每个日期的摘要（条数、来源数、多源热点数、是否封存） |
+| GET | `/api/state` | 今天的日期、是否正在抓取、每个日期的摘要（条数、来源数、多源热点数、是否封存），以及用户设置的关注关键词 `keywords` |
 | GET | `/api/day/<日期>` | 某一天的全部内容：`inbox`（快讯 + 聚类结果）和 `record`（档案：精选事件等） |
 | POST | `/api/fetch` | 立即抓一轮，可选 `{"date": "2026-12-20"}` 指定以哪天为基准。要跑 10～30 秒 |
 | POST | `/api/day/<日期>` | **整体保存**这一天的档案：`{"headline", "summary", "events": [...]}`（会覆盖原有精选） |
@@ -46,7 +54,7 @@ python crawler.py                # 不开服务，单独抓一轮并按日期归
 | GET | `/api/search?q=关键词` | 搜所有日期的快讯标题和精选事件，多个关键词用空格隔开 |
 | GET | `/api/sources` | 来源列表，含最近几次抓取的结果 |
 | POST | `/api/sources/toggle` / `add` / `delete` / `test` | 开关、新增 `{"name","url"}`、删除（只能删自己加的）、测试地址 |
-| POST | `/api/settings` | `{"auto_fetch_minutes": 30}`，0 为关闭自动刷新 |
+| POST | `/api/settings` | 只改请求里带了的项：`{"auto_fetch_minutes": 30}`（0 为关闭自动刷新）或 `{"keywords": ["OpenAI", "芯片"]}`（关注关键词，整体覆盖；最多 50 个，每个最多 30 字，不区分大小写去重） |
 
 ## 数据格式
 
@@ -100,6 +108,7 @@ python crawler.py                # 不开服务，单独抓一轮并按日期归
 
 1. `GET /api/day/<日期>`，先看 `inbox.clusters` 里 `n_sources >= 2` 的分组（来源越多越重要），
    再浏览 `inbox.items`，找出没有被多家报道但确实重要的事。
+   `GET /api/state` 里的 `keywords` 是用户设置的关注关键词，代表他平时关心什么：同样重要的事，命中的可以优先挑、往前排。
 2. 如果有联网搜索能力，对拿不准的事件核实一下（标题常常夸张或缺少背景）。没有就算了，不要编。
 3. 写 3～8 条精选（大事多的时候可以到 10 条），原则：
    - 只写当天快讯里**有出处**的事；每条都带上快讯里的原文链接，或者核实过的真实链接。
@@ -164,10 +173,17 @@ python crawler.py                # 不开服务，单独抓一轮并按日期归
 `web/app.js`（逻辑）、`web/style.css`（样式）、`web/index.html`（骨架）。风格是白色、简约、柔和，
 不要引入框架或外部资源。改完在浏览器里实际看一眼桌面和窄屏两种宽度。
 
+「全部快讯」的排序和关注关键词在 `app.js` 里「排序与关注关键词」一段：`sortRaw`（排序）、`findHits`（找出标题里命中的关键词）、
+`arrangeRaw`（把命中的挑到最前面），都是不碰页面的纯函数。排序方式只存在浏览器里（`localStorage` 的 `tc.sort`），
+关注关键词存在服务端的设置里，通过 `/api/settings` 读写。关键词栏（`viewKeywordBar`）在页面上和「来源与设置」弹窗里各出现一次，
+是同一份数据：输入框靠 class（`.kw-input`）查找，不要改成 id。
+
 ## 其它文件
 
 - `README.md`：给用户看的说明。功能有变化时同步更新。
 - `start.bat`：双击启动。
+- `nas/start.sh`：在群晖 NAS（或其它 Linux 机器）上开机启动。首次运行会把同目录的 `python-runtime.tar.gz`
+  解压到 `runtime/`（群晖系统里没有 Python 3）。
 - `entities.json`：`{"统一名": {"zh": "显示名", "names": ["别名", …], "big": true}}`，
   `big` 表示大厂 / 大平台（每天都有各种新闻，不能凭它把新闻粘在一起）。开头的 `_说明` 有例子。
 - `tests/test_core.py`：单元测试。

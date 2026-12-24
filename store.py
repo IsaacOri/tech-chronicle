@@ -4,7 +4,7 @@
 所有数据都是 data/ 目录下可直接阅读的 JSON 文本文件：
 
     data/sources.json        生效的来源列表（首次运行时从项目根目录的 sources.json 复制）
-    data/settings.json       设置（自动刷新间隔、上次获取时间等）
+    data/settings.json       设置（自动刷新间隔、关注关键词、上次获取时间等）
     data/inbox/<日期>.json   这一天抓到的全部快讯，以及聚类得到的「多源热点」
     data/days/<日期>.json    这一天的档案：是否封存、AI 整理的精选等
 
@@ -32,6 +32,7 @@ DEFAULT_SETTINGS = {
     "auto_fetch_minutes": 30,   # 自动刷新间隔（分钟），0 表示关闭
     "fetch_timeout": 12,        # 单个来源的超时秒数
     "last_fetch_at": None,
+    "keywords": [],             # 关注关键词：标题里含有这些词的快讯排在最前面
 }
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
